@@ -1,0 +1,167 @@
+const API_KEY = "d83jfq9r01qkm5c8ch90d83jfq9r01qkm5c8ch9g";
+
+let stocks = JSON.parse(localStorage.getItem("myStocks")) || [
+  "PLTR", "NVDA", "AMD", "RMBS", "ARM", "ACLS", "ON", "MU", "TSM", "AVGO"
+];
+
+function saveStocks() {
+  localStorage.setItem("myStocks", JSON.stringify(stocks));
+}
+
+function loadStocks() {
+  const select = document.getElementById("stockSelect");
+  select.innerHTML = '<option value="">اختر سهم</option>';
+
+  stocks.forEach(stock => {
+    const option = document.createElement("option");
+    option.value = stock;
+    option.textContent = stock;
+    select.appendChild(option);
+  });
+}
+
+function addStock() {
+  const stock = document.getElementById("stockInput").value.toUpperCase().trim();
+  if (!stock) return alert("اكتب رمز السهم");
+
+  if (!stocks.includes(stock)) {
+    stocks.push(stock);
+    saveStocks();
+    loadStocks();
+  }
+
+  document.getElementById("stockSelect").value = stock;
+  analyzeStock();
+}
+
+function removeStock() {
+  const stock = document.getElementById("stockInput").value.toUpperCase().trim();
+  stocks = stocks.filter(s => s !== stock);
+  saveStocks();
+  loadStocks();
+}
+
+function selectStock() {
+  const stock = document.getElementById("stockSelect").value;
+  document.getElementById("stockInput").value = stock;
+  analyzeStock();
+}
+
+async function analyzeStock() {
+  const stock = document.getElementById("stockInput").value.toUpperCase().trim();
+  if (!stock) return alert("اكتب رمز السهم");
+
+  openChart(stock);
+
+  document.getElementById("stockTitle").innerText = "جاري تحليل: " + stock;
+  document.getElementById("reason").innerText = "جاري جلب السعر...";
+
+  try {
+    const url = `https://finnhub.io/api/v1/quote?symbol=${stock}&token=${API_KEY}`;
+    const response = await fetch(url);
+    const data = await response.json();
+
+    if (!data.c || data.c === 0) {
+      throw new Error("السهم غير موجود أو المفتاح لا يعمل");
+    }
+
+    const price = data.c;
+    const open = data.o;
+    const high = data.h;
+    const low = data.l;
+    const prevClose = data.pc;
+
+    let change = ((price - prevClose) / prevClose) * 100;
+
+    let score = 50;
+    let checks = [];
+
+    if (price > open) {
+      score += 20;
+      checks.push(["good", "السعر أعلى من افتتاح اليوم"]);
+    } else {
+      score -= 10;
+      checks.push(["bad", "السعر أقل من افتتاح اليوم"]);
+    }
+
+    if (price > prevClose) {
+      score += 20;
+      checks.push(["good", "السهم أخضر مقارنة بإغلاق أمس"]);
+    } else {
+      score -= 15;
+      checks.push(["bad", "السهم أحمر مقارنة بإغلاق أمس"]);
+    }
+
+    if (change > 2) {
+      score += 10;
+      checks.push(["good", "زخم صاعد قوي اليوم"]);
+    } else if (change < -2) {
+      score -= 10;
+      checks.push(["bad", "ضغط بيع قوي اليوم"]);
+    } else {
+      checks.push(["neutral", "الحركة متوسطة اليوم"]);
+    }
+
+    if (score > 100) score = 100;
+    if (score < 0) score = 0;
+
+    let signal = "WAIT";
+    if (score >= 75) signal = "BUY";
+    if (score <= 35) signal = "SELL";
+
+    const stop = low * 0.98;
+    const target1 = price + (price - stop) * 1.5;
+    const target2 = price + (price - stop) * 2.5;
+
+    document.getElementById("stockTitle").innerText = "تحليل سهم: " + stock;
+    document.getElementById("signal").innerText = signal;
+    document.getElementById("signal").className =
+      signal === "BUY" ? "buy" : signal === "SELL" ? "sell" : "wait";
+
+    document.getElementById("strength").innerText = Math.round(score) + "%";
+    document.getElementById("price").innerText = price.toFixed(2);
+    document.getElementById("rsi").innerText = "قريباً";
+    document.getElementById("ema20").innerText = "قريباً";
+    document.getElementById("ema50").innerText = "قريباً";
+
+    document.getElementById("entry").innerText = price.toFixed(2);
+    document.getElementById("stop").innerText = stop.toFixed(2);
+    document.getElementById("target1").innerText = target1.toFixed(2);
+    document.getElementById("target2").innerText = target2.toFixed(2);
+
+    document.getElementById("reason").innerText =
+      `التغير اليومي: ${change.toFixed(2)}%. الدخول يكون فقط بعد تأكيد الشمعة وعدم كسر وقف الخسارة.`;
+
+    document.getElementById("checks").innerHTML = checks.map(c => {
+      return `<div class="check ${c[0]}">${c[1]}</div>`;
+    }).join("");
+
+  } catch (error) {
+    document.getElementById("reason").innerText =
+      "في مشكلة بجلب البيانات: " + error.message;
+
+    document.getElementById("checks").innerHTML =
+      `<div class="check bad">تأكد من رمز السهم أو API KEY</div>`;
+  }
+}
+
+function openChart(stock) {
+  document.getElementById("chart").innerHTML = "";
+
+  new TradingView.widget({
+    width: "100%",
+    height: 580,
+    symbol: "NASDAQ:" + stock,
+    interval: "60",
+    timezone: "Asia/Riyadh",
+    theme: "dark",
+    style: "1",
+    locale: "en",
+    toolbar_bg: "#111936",
+    enable_publishing: false,
+    allow_symbol_change: true,
+    container_id: "chart"
+  });
+}
+
+loadStocks();

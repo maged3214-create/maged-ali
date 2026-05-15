@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>AI Stock Analyzer Pro</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<div class="container">
+  <h1>🔥 AI Stock Analyzer Pro</h1>
+
+  <div class="card">
+    <h2>اختيار السهم</h2>
+    <input id="stockInput" placeholder="مثال: PLTR / AMD / NVDA" />
+    <button onclick="analyzeStock()">تحليل احترافي</button>
+    <button onclick="addStock()">إضافة سهم</button>
+    <button onclick="removeStock()">حذف سهم</button>
+
+    <select id="stockSelect" onchange="selectStock()">
+      <option value="">اختر سهم</option>
+    </select>
+  </div>
+
+  <div class="card">
+    <h2 id="stockTitle">لم يتم اختيار سهم</h2>
+
+    <div class="grid">
+      <div class="box"><span>القرار</span><strong id="signal" class="wait">WAIT</strong></div>
+      <div class="box"><span>القوة</span><strong id="strength">0%</strong></div>
+      <div class="box"><span>السعر</span><strong id="price">---</strong></div>
+      <div class="box"><span>RSI</span><strong id="rsi">---</strong></div>
+      <div class="box"><span>EMA 20</span><strong id="ema20">---</strong></div>
+      <div class="box"><span>EMA 50</span><strong id="ema50">---</strong></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>خطة الصفقة الذكية</h2>
+
+    <div class="grid">
+      <div class="box"><span>الدخول</span><strong id="entry">---</strong></div>
+      <div class="box"><span>وقف الخسارة</span><strong id="stop" class="sell">---</strong></div>
+      <div class="box"><span>الهدف الأول</span><strong id="target1" class="buy">---</strong></div>
+      <div class="box"><span>الهدف الثاني</span><strong id="target2" class="buy">---</strong></div>
+    </div>
+
+    <p id="reason">اختر سهم ثم اضغط تحليل احترافي.</p>
+  </div>
+
+  <div class="card">
+    <h2>حالة المؤشرات</h2>
+    <div id="checks" class="checks"></div>
+  </div>
+
+  <div class="card warning">
+    هذا تحليل فني تعليمي وليس توصية شراء أو بيع. القرار النهائي عليك.
+  </div>
+
+  <div class="card">
+    <h2>الشارت</h2>
+    <div id="chart"></div>
+  </div>
+</div>
+
+<script src="https://s3.tradingview.com/tv.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
